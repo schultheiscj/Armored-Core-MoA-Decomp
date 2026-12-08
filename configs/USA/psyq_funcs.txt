@@ -1,0 +1,695 @@
+# Psy-Q library functions in SLUS_010.30 and FDAT_206 (configs/USA/sdk_funcs.txt), named by tools/sdk_align.py
+# from AC1's configs/USA/psyq_funcs.txt (Psy-Q 3.7, libsnd 3.5) and AC1's libpress (FDAT_201). docs/status/sdk.md
+# has the summary. Columns: symbol  address  lib  obj  psyq-name  how  score  [# note]
+#   psyq-name '-' = a static (the note names AC1's symbol for it), '?' = not identified.
+#   how: exact   identical to the AC1 function with the relocated fields masked
+#        regs    the same operations (opcodes, immediates, offsets, calls, data references) in another register
+#                allocation or instruction order: the same source, recompiled
+#        changed aligned by link order with an AC1 function it differs from (similarity above 0.6)
+#        order   aligned only inside a gap between aligned pairs, on weaker similarity (0.4-0.6): a guess
+#        fuzzy   no link-order twin: the most similar AC1 function anywhere, by a clear margin
+#        bios    a BIOS call stub (li t2, table; jr t2; li t1, number), named from the BIOS table
+#        known   named by hand from strings, BIOS calls, callers and link order (KNOWN in tools/sdk_align.py)
+#        ?       not identified
+#   score: operation similarity to the AC1 function it is paired with (1.00 = the same operations; 0 = none)
+func_80011D84          0x80011D84 2mbyte   2MBYTE     __SN_ENTRY_POINT         known   0.00  # crt0: clears .bss, sets sp/gp and the heap, calls main
+func_800176F4          0x800176F4 libapi   C112       _bu_init                 exact   1.00  # BIOS A0:70
+func_80017704          0x80017704 libapi   -          _card_info               exact   1.00  # BIOS A0:AB
+func_80017714          0x80017714 libapi   -          _card_load               exact   1.00  # BIOS A0:AC
+func_80017724          0x80017724 card     CARD       _card_clear              changed 0.90
+func_80017764          0x80017764 libcard  A78        _card_write              exact   1.00  # BIOS B0:4E
+func_80017774          0x80017774 libcard  A80        _new_card                exact   1.00  # BIOS B0:50
+func_80017784          0x80017784 libcard  INIT       InitCARD                 changed 0.90
+func_800177F0          0x800177F0 libcard  INIT       StartCARD                exact   1.00
+func_80017828          0x80017828 libcard  INIT       StopCARD                 changed 0.93
+func_80017854          0x80017854 libcard  A74        InitCARD2                exact   1.00  # BIOS B0:4A
+func_80017864          0x80017864 libcard  A75        StartCARD2               exact   1.00  # BIOS B0:4B
+func_80017874          0x80017874 libcard  A76        StopCARD2                exact   1.00  # BIOS B0:4C
+func_80017884          0x80017884 libcard  ?          ?                        ?       0.00
+func_800178B0          0x800178B0 libcard  ?          ?                        ?       0.00
+func_800178F4          0x800178F4 libcard  ?          ?                        ?       0.00
+func_8001791C          0x8001791C libcard  PATCH      _patch_card              changed 0.91
+func_800179B0          0x800179B0 libcard  PATCH      _patch_card2             changed 0.91
+func_80017A20          0x80017A20 libcard  ?          ?                        ?       0.00
+func_80017A54          0x80017A54 libcard  END        _ExitCard                changed 0.95
+func_80017AD4          0x80017AD4 libcd    CDROM      StSetRing                regs    1.00
+func_80017B04          0x80017B04 libcd    EVENT      CdInit                   changed 0.75
+func_80017B94          0x80017B94 libcd    EVENT      ?                        ?       0.00
+func_80017BD0          0x80017BD0 libcd    EVENT      -                        exact   1.00  # AC1 func_800172F4
+func_80017BF8          0x80017BF8 libcd    EVENT      -                        exact   1.00  # AC1 func_8001731C
+func_80017C20          0x80017C20 libcd    EVENT      -                        exact   1.00  # AC1 func_80017344
+func_80017C54          0x80017C54 libcd    SYS        CdStatus                 exact   1.00
+func_80017C64          0x80017C64 libcd    SYS        CdMode                   exact   1.00
+func_80017C74          0x80017C74 libcd    SYS        CdLastCom                exact   1.00
+func_80017C84          0x80017C84 libcd    SYS        CdLastPos                regs    1.00
+func_80017C90          0x80017C90 libcd    SYS        CdReset                  regs    1.00
+func_80017CFC          0x80017CFC libcd    SYS        CdFlush                  exact   1.00
+func_80017D1C          0x80017D1C libcd    SYS        CdSetDebug               regs    1.00
+func_80017D30          0x80017D30 libcd    SYS        CdComstr                 exact   1.00
+func_80017D64          0x80017D64 libcd    SYS        CdIntstr                 exact   1.00
+func_80017D98          0x80017D98 libcd    SYS        CdSync                   exact   1.00
+func_80017DB8          0x80017DB8 libcd    SYS        CdReady                  exact   1.00
+func_80017DD8          0x80017DD8 libcd    SYS        CdSyncCallback           regs    1.00
+func_80017DEC          0x80017DEC libcd    SYS        CdReadyCallback          regs    1.00
+func_80017E00          0x80017E00 libcd    SYS        CdControl                changed 0.98
+func_80017F3C          0x80017F3C libcd    SYS        CdControlF               changed 0.97
+func_80018070          0x80018070 libcd    SYS        CdControlB               changed 0.96
+func_800181BC          0x800181BC libcd    SYS        CdMix                    exact   1.00
+func_800181DC          0x800181DC libcd    SYS        CdGetSector              exact   1.00
+func_800181FC          0x800181FC libcd    SYS        CdGetSector2             known   0.00  # Psy-Q 4.x: calls CD_getsector2, returns its result == 0; a variant of CdGetSector (func_800181DC's AC1 twin)
+func_8001821C          0x8001821C libcd    SYS        CdDataCallback           exact   1.00
+func_80018240          0x80018240 libcd    SYS        CdDataSync               exact   1.00
+func_80018260          0x80018260 libcd    SYS        CdIntToPos               exact   1.00
+func_80018364          0x80018364 libcd    SYS        CdPosToInt               exact   1.00
+func_800183E4          0x800183E4 libcd    BIOS       getintr                  changed 0.95
+func_80018940          0x80018940 libcd    BIOS       CD_sync                  changed 0.97
+func_80018BC0          0x80018BC0 libcd    BIOS       CD_ready                 changed 0.97
+func_80018E88          0x80018E88 libcd    BIOS       CD_cw                    changed 0.95
+func_80019294          0x80019294 libcd    BIOS       CD_vol                   exact   1.00
+func_8001931C          0x8001931C libcd    BIOS       CD_flush                 changed 0.92
+func_800193F0          0x800193F0 libcd    BIOS       CD_initvol               regs    1.00
+func_800194E0          0x800194E0 libcd    BIOS       CD_initintr              regs    1.00
+func_8001952C          0x8001952C libcd    BIOS       CD_init                  changed 0.92
+func_8001970C          0x8001970C libcd    BIOS       CD_datasync              changed 0.99
+func_80019874          0x80019874 libcd    BIOS       CD_getsector             regs    1.00
+func_80019974          0x80019974 libcd    BIOS       CD_getsector2            known   0.00  # CdGetSector2's worker, a CD_getsector variant
+func_80019A60          0x80019A60 libcd    BIOS       CD_set_test_parmnum      regs    1.00
+func_80019A6C          0x80019A6C libcd    BIOS       callback                 regs    1.00
+func_80019B44          0x80019B44 libcd    ISO9660    CdSearchFile             changed 0.94
+func_80019E1C          0x80019E1C libcd    ISO9660    _cmp                     exact   1.00
+func_80019E3C          0x80019E3C libcd    ISO9660    CD_newmedia              changed 0.97
+func_8001A100          0x8001A100 libcd    ISO9660    CD_searchdir             regs    1.00
+func_8001A1A4          0x8001A1A4 libcd    ISO9660    CD_cachefile             regs    1.00
+func_8001A440          0x8001A440 libcd    ISO9660    cd_read                  changed 0.94
+func_8001A4B4          0x8001A4B4 libcd    CDREAD     CdReadBreak              order   0.50
+func_8001A4E8          0x8001A4E8 libcd    CDREAD     cb_read                  changed 0.65
+func_8001A75C          0x8001A75C libcd    CDREAD     ?                        ?       0.00
+func_8001A82C          0x8001A82C libcd    CDREAD     cd_read_retry            changed 0.77
+func_8001AA14          0x8001AA14 libcd    CDREAD     ?                        ?       0.00
+func_8001ABB4          0x8001ABB4 libcd    CDREAD     CdRead                   known   0.49  # game: while (CdRead(n, buf, 0x80) == 0), then CdReadSync(1, 0); rewritten since AC1's (0.49)
+func_8001AD50          0x8001AD50 libcd    CDREAD     CdReadSync               changed 0.88
+func_8001AE54          0x8001AE54 libcd    CDREAD     CdReadCallback           regs    1.00
+func_8001AE68          0x8001AE68 libgpu   TMD        ?                        fuzzy   0.80  # a variant of OpenTIM (func_8002F264's AC1 twin)
+func_8001AE84          0x8001AE84 libcd    CDREAD2    CdRead2                  regs    1.00
+func_8001AF08          0x8001AF08 libcd    CDREAD2    StCdInterrupt2           exact   1.00
+func_8001AF34          0x8001AF34 libcd    C_002      StClearRing              exact   1.00
+func_8001AF94          0x8001AF94 libcd    C_003      StUnSetRing              changed 0.81
+func_8001B014          0x8001B014 libcd    C_004      -                        regs    1.00  # AC1 func_8001A2E0
+func_8001B0A0          0x8001B0A0 libcd    C_004      StGetBackloc             regs    1.00
+func_8001B104          0x8001B104 libcd    C_005      StSetStream              regs    1.00
+func_8001B194          0x8001B194 libcd    C_007      StFreeRing               changed 0.94
+func_8001B244          0x8001B244 libcd    C_008      init_ring_status         changed 0.92
+func_8001B284          0x8001B284 libcd    C_009      StGetNext                changed 0.98
+func_8001B344          0x8001B344 libcd    C_010      StSetMask                regs    1.00
+func_8001B364          0x8001B364 libcd    C_011      StCdInterrupt            changed 1.00
+func_8001BC80          0x8001BC80 libcd    C_011      mem2mem                  changed 0.90
+func_8001BCAC          0x8001BCAC libcd    C_011      dma_execute              changed 0.96
+func_8001BE54          0x8001BE54 libcd    ?          ?                        ?       0.00
+func_8001BE68          0x8001BE68 libcd    ?          ?                        ?       0.00
+func_8001BE7C          0x8001BE7C libcd    ?          ?                        ?       0.00
+func_8001BE90          0x8001BE90 libcd    ?          -                        known   0.00  # DMACallback(3, f): the stream library's own CdDataCallback (StUnSetRing); a variant of CdDataCallback (func_8001821C's AC1 twin)
+func_8001BEB4          0x8001BEB4 libspu   SR_GAKS    SpuRGetAllKeysStatus     changed 0.99
+func_8001BF88          0x8001BF88 libspu   SR_GAKS    SpuGetAllKeysStatus      exact   1.00
+func_8001C014          0x8001C014 libspu   SPU        _spu_init                regs    1.00
+func_8001C294          0x8001C294 libspu   SPU        _spu_writeByIO           regs    1.00
+func_8001C454          0x8001C454 libspu   SPU        _spu_FiDMA               changed 0.96
+func_8001C510          0x8001C510 libspu   SPU        _spu_r_                  changed 0.97
+func_8001C5B8          0x8001C5B8 libspu   SPU        _spu_t                   changed 0.99
+func_8001C838          0x8001C838 libspu   SPU        _spu_write               regs    1.00
+func_8001C8BC          0x8001C8BC libspu   SPU        _spu_read                regs    1.00
+func_8001C920          0x8001C920 libspu   SPU        _spu_FsetRXX             regs    1.00
+func_8001C964          0x8001C964 libspu   SPU        _spu_FsetRXXa            regs    1.00
+func_8001CA08          0x8001CA08 libspu   SPU        _spu_FgetRXXa            exact   1.00
+func_8001CA44          0x8001CA44 libspu   SPU        _spu_FsetPCR             regs    1.00
+func_8001CA9C          0x8001CA9C libspu   SPU        _spu_FsetDelayW          regs    1.00
+func_8001CAC4          0x8001CAC4 libspu   SPU        _spu_FsetDelayR          regs    1.00
+func_8001CAEC          0x8001CAEC libspu   SPU        _spu_FwaitFs             changed 0.86
+func_8001CB54          0x8001CB54 libspu   S_INI      _SpuInit                 changed 0.86
+func_8001CC3C          0x8001CC3C libspu   S_INI      SpuStart                 regs    1.00
+func_8001CCB4          0x8001CCB4 libspu   S_DCB      _SpuDataCallback         exact   1.00
+func_8001CCE4          0x8001CCE4 libsnd   SSCLOSE    _SsClose                 changed 0.83
+func_8001CE60          0x8001CE60 libsnd   SSCLOSE    SsSeqClose               exact   1.00
+func_8001CE84          0x8001CE84 libsnd   SSCLOSE    SsSepClose               exact   1.00
+func_8001CEB4          0x8001CEB4 libsnd   SSEND      SsEnd                    changed 0.68
+func_8001CF64          0x8001CF64 libsnd   SSINIT     _SsInit                  exact   1.00
+func_8001D054          0x8001D054 libsnd   SSINIT_C   SsInit                   changed 0.89
+func_8001D094          0x8001D094 libspu   S_INI      SpuInit                  exact   1.00
+func_8001D0B4          0x8001D0B4 libspu   S_CRWA     SpuClearReverbWorkArea   fuzzy   0.97
+func_8001D254          0x8001D254 libspu   S_M_UTIL   _SpuIsInAllocateArea     fuzzy   1.00
+func_8001D2D4          0x8001D2D4 libspu   S_M_UTIL   _SpuIsInAllocateArea_    fuzzy   1.00
+func_8001D364          0x8001D364 libsnd   SSOPENQ    SsSeqOpen                changed 0.62
+func_8001D604          0x8001D604 libsnd   CC_0       _SsContBankChange        changed 0.79
+func_8001D684          0x8001D684 libsnd   CC_6       _SsContDataEntry         changed 0.74
+func_8001DA04          0x8001DA04 libsnd   CC_7       _SsContMainVol           changed 0.85
+func_8001DAD4          0x8001DAD4 libsnd   CC_10      _SsContPanpot            changed 0.78
+func_8001DBA4          0x8001DBA4 libsnd   ?          ?                        ?       0.00
+func_8001DC94          0x8001DC94 libsnd   CC_64      _SsContDamper            changed 0.87
+func_8001DD44          0x8001DD44 libsnd   CC_91      _SsContExternal          changed 0.90
+func_8001DDD4          0x8001DDD4 libsnd   CC_98      _SsContNrpn1             changed 0.74
+func_8001DED4          0x8001DED4 libsnd   CC_99      _SsContNrpn2             changed 0.67
+func_8001E014          0x8001E014 libsnd   CC_100     _SsContRpn1              changed 0.79
+func_8001E084          0x8001E084 libsnd   CC_101     _SsContRpn2              changed 0.79
+func_8001E0F4          0x8001E0F4 libsnd   CC_121     _SsContResetAll          changed 0.73
+func_8001E1B4          0x8001E1B4 libsnd   DE_0       _SsSetNrpnVabAttr0       changed 0.96
+func_8001E244          0x8001E244 libsnd   DE_1       _SsSetNrpnVabAttr1       changed 0.97
+func_8001E304          0x8001E304 libsnd   DE_2       _SsSetNrpnVabAttr2       changed 0.96
+func_8001E394          0x8001E394 libsnd   DE_3       _SsSetNrpnVabAttr3       changed 0.96
+func_8001E424          0x8001E424 libsnd   DE_4       _SsSetNrpnVabAttr4       regs    1.00
+func_8001E4D4          0x8001E4D4 libsnd   CCADSR     _SsUtResolveADSR         exact   1.00
+func_8001E530          0x8001E530 libsnd   CCADSR     _SsUtBuildADSR           changed 0.96
+func_8001E5D4          0x8001E5D4 libsnd   DE_5       _SsSetNrpnVabAttr5       regs    1.00
+func_8001E694          0x8001E694 libsnd   DE_6       _SsSetNrpnVabAttr6       regs    1.00
+func_8001E744          0x8001E744 libsnd   DE_7       _SsSetNrpnVabAttr7       regs    1.00
+func_8001E7F4          0x8001E7F4 libsnd   DE_8       _SsSetNrpnVabAttr8       regs    1.00
+func_8001E8A4          0x8001E8A4 libsnd   DE_9       _SsSetNrpnVabAttr9       regs    1.00
+func_8001E964          0x8001E964 libsnd   DE_10      _SsSetNrpnVabAttr10      regs    1.00
+func_8001EA14          0x8001EA14 libsnd   DE_11      _SsSetNrpnVabAttr11      regs    1.00
+func_8001EAC4          0x8001EAC4 libsnd   DE_12      _SsSetNrpnVabAttr12      changed 0.91
+func_8001EBA4          0x8001EBA4 libsnd   DE_13      _SsSetNrpnVabAttr13      changed 0.97
+func_8001EC44          0x8001EC44 libsnd   DE_14      _SsSetNrpnVabAttr14      changed 0.97
+func_8001ECE4          0x8001ECE4 libsnd   DE_15      _SsSetNrpnVabAttr15      exact   1.00
+func_8001ED14          0x8001ED14 libsnd   DE_16      _SsSetNrpnVabAttr16      exact   1.00
+func_8001ED44          0x8001ED44 libsnd   DE_17      _SsSetNrpnVabAttr17      exact   1.00
+func_8001ED74          0x8001ED74 libsnd   DE_18      _SsSetNrpnVabAttr18      exact   1.00
+func_8001EDA4          0x8001EDA4 libsnd   DE_19      _SsSetNrpnVabAttr19      exact   1.00
+func_8001EDD4          0x8001EDD4 libsnd   MIDIBEND   _SsSetPitchBend          changed 0.80
+func_8001EE84          0x8001EE84 libsnd   MIDICC     _SsSetControlChange      changed 0.93
+func_8001F0B4          0x8001F0B4 libsnd   MIDIMETA   _SsGetMetaEvent          changed 0.82
+func_8001F284          0x8001F284 libsnd   MIDINOTE   _SsNoteOn                changed 0.80
+func_8001F364          0x8001F364 libsnd   MIDIPROG   _SsSetProgramChange      changed 0.81
+func_8001F3D4          0x8001F3D4 libsnd   MIDITIME   _SsReadDeltaValue        changed 0.76
+func_8001F484          0x8001F484 libsnd   SEQINIT    _SsInitSoundSeq          changed 0.69
+func_8001F7D4          0x8001F7D4 libsnd   SSPLAY     SsSeqPlay                changed 0.78
+func_8001F80C          0x8001F80C libsnd   SSPLAY     SsSepPlay                changed 0.81
+func_8001F854          0x8001F854 libsnd   PLAYMODE   Snd_SetPlayMode          changed 0.66
+func_8001F974          0x8001F974 libsnd   SSSATTR    SsSetSerialAttr          changed 0.70
+func_8001FA34          0x8001FA34 libspu   S_SCA      SpuSetCommonAttr         changed 0.96
+func_8001FDB4          0x8001FDB4 libsnd   SSSMV      SsSetMVol                exact   1.00
+func_8001FE04          0x8001FE04 libsnd   SSSRV      SsSetRVol                exact   1.00
+func_8001FE94          0x8001FE94 libspu   S_SRD      SpuSetReverbDepth        exact   1.00
+func_8001FF14          0x8001FF14 libsnd   SSSTART    _SsStart                 changed 0.82
+func_80020144          0x80020144 libsnd   SSSTART    SsStart                  exact   1.00
+func_80020164          0x80020164 libsnd   SSSTART    SsStart2                 exact   1.00
+func_80020184          0x80020184 libsnd   SSSTART    _SsTrapIntrVSync         changed 0.67
+func_800201D0          0x800201D0 libsnd   SSSTART    _SsSeqCalledTbyT_1per2   regs    1.00
+func_80020224          0x80020224 libsnd   SSCALL     SsSeqCalledTbyT          changed 0.87
+func_80020494          0x80020494 libsnd   CRES       _SsSndCrescendo          changed 0.64
+func_800206A4          0x800206A4 libsnd   PAUSE      _SsSndPause              changed 0.84
+func_80020744          0x80020744 libsnd   ?          -                        exact   1.00  # AC1 func_8001FB30
+func_80020774          0x80020774 libsnd   MIDIREAD   _SsSeqPlay               changed 0.76
+func_80020870          0x80020870 libsnd   MIDIREAD   _SsSeqGetEof             order   0.56
+func_80020AB4          0x80020AB4 libsnd   MIDIREAD   _SsGetSeqData            changed 0.62
+func_80020E64          0x80020E64 libsnd   NEXT       _SsSndNextSep            changed 0.66
+func_80020F64          0x80020F64 libsnd   REPLAY     _SsSndReplay             changed 0.79
+func_80020FC4          0x80020FC4 libsnd   SSSTOP     _SsSndStop               order   0.59
+func_80021144          0x80021144 libsnd   SSSTOP     SsSeqStop                exact   0.88
+func_8002116C          0x8002116C libsnd   SSSTOP     SsSepStop                exact   0.90
+func_800211A4          0x800211A4 libsnd   SSSV       SsSetSerialVol           changed 0.96
+func_800212B4          0x800212B4 libsnd   SSTABLE    SsSetTableSize           changed 0.76
+func_800214D4          0x800214D4 libsnd   SSTICK     SsSetTickMode            changed 0.91
+func_80021624          0x80021624 libsnd   SSVOL      _SsSndSetVol             known   0.58  # 4.x inlines the work into all three; AC1's SSVOL order
+func_800216B4          0x800216B4 libsnd   SSVOL      SsSeqSetVol              known   0.69  # game: SsSeqSetVol(seq, voll, volr)
+func_8002171C          0x8002171C libsnd   SSVOL      SsSepSetVol              known   0.58  # 4 arguments, as _SsSndSetVol
+func_800217AC          0x800217AC libsnd   SSVOL      SsSeqGetVol              exact   1.00
+func_800217E4          0x800217E4 libsnd   TEMPO      _SsSndTempo              changed 0.67
+func_80021A04          0x80021A04 libsnd   UT_AKO     SsUtAllKeyOff            known   0.63  # game: SsUtAllKeyOff(0); AC1's UT_AKO place, rewritten
+func_80021B44          0x80021B44 libsnd   ?          ?                        ?       0.00
+func_80022144          0x80022144 libsnd   ?          ?                        ?       0.00
+func_80022214          0x80022214 libsnd   ?          ?                        ?       0.00
+func_80022344          0x80022344 libsnd   UT_CP      SsUtChangePitch          changed 0.87
+func_80022484          0x80022484 libsnd   UT_GPA     SsUtGetProgAtr           regs    1.00
+func_80022594          0x80022594 libsnd   UT_GVA     SsUtGetVagAtr            changed 0.99
+func_800227D4          0x800227D4 libsnd   UT_KEY     SsUtKeyOn                changed 0.77
+func_80022B1C          0x80022B1C libsnd   UT_KEY     SsUtKeyOff               changed 0.89
+func_80022C74          0x80022C74 libsnd   UT_KEYV    SsUtKeyOnV               changed 0.79
+func_80022FBC          0x80022FBC libsnd   UT_KEYV    SsUtKeyOffV              regs    1.00
+func_80023034          0x80023034 libsnd   UT_RDEL    SsUtSetReverbDelay       changed 0.92
+func_80023074          0x80023074 libspu   S_SRMP     SpuSetReverbModeParam    changed 0.94
+func_80023554          0x80023554 libspu   S_SRA      _spu_setReverbAttr       exact   1.00
+func_80023A24          0x80023A24 libsnd   UT_RDEP    SsUtSetReverbDepth       changed 0.94
+func_80023AB4          0x80023AB4 libsnd   UT_REV     SsUtSetReverbType        changed 0.91
+func_80023B50          0x80023B50 libsnd   UT_REV     SsUtGetReverbType        exact   1.00
+func_80023B64          0x80023B64 libspu   S_SR       SpuSetReverb             changed 0.98
+func_80023C34          0x80023C34 libsnd   UT_RFB     SsUtSetReverbFeedback    changed 0.92
+func_80023C74          0x80023C74 libsnd   UT_ROFF    SsUtReverbOff            exact   1.00
+func_80023C94          0x80023C94 libsnd   UT_RON     SsUtReverbOn             exact   1.00
+func_80023CB4          0x80023CB4 libsnd   UT_SVA     SsUtSetVagAtr            changed 0.99
+func_80023E84          0x80023E84 libsnd   UT_VVOL    SsUtGetDetVVol           order   0.48
+func_80023EC0          0x80023EC0 libsnd   UT_VVOL    SsUtSetDetVVol           changed 0.96
+func_80023F24          0x80023F24 libsnd   UT_VVOL    SsUtGetVVol              changed 0.72
+func_80023FD0          0x80023FD0 libsnd   UT_VVOL    SsUtSetVVol              changed 0.97
+func_80024054          0x80024054 libsnd   ?          ?                        ?       0.00
+func_800240B4          0x800240B4 libsnd   VM_ALOC1   _SsVmAlloc               changed 0.69
+func_80024344          0x80024344 libsnd   VM_ALOC2   _SsVmDoAllocate          changed 0.71
+func_80024514          0x80024514 libsnd   VM_DOFF    _SsVmDamperOff           regs    1.00
+func_80024524          0x80024524 libsnd   VM_DON     _SsVmDamperOn            regs    1.00
+func_80024534          0x80024534 libsnd   VM_F       _SsVmFlush               changed 0.70
+func_800249C4          0x800249C4 libspu   S_SNV      SpuSetNoiseVoice         exact   1.00
+func_800249F4          0x800249F4 libspu   S_SAV      _SpuSetAnyVoice          changed 0.84
+func_80024CB4          0x80024CB4 libspu   ?          SpuSetReverbVoice        known   0.00  # _SpuSetAnyVoice(on, bits, 0xCC, 0xCD): the reverb-on registers
+func_80024CE4          0x80024CE4 libspu   ?          SpuSetKey                known   0.00  # writes KON/KOFF (0x188-0x18E) and _spu_keystat; _SsVmFlush calls it
+func_80024EA4          0x80024EA4 libspu   ?          SpuGetVoiceEnvelope      known   0.00  # reads voice register 0xC (ENVX) into *arg1
+func_80024EC4          0x80024EC4 libsnd   VM_INIT    _SsVmInit                changed 0.83
+func_80025214          0x80025214 libspu   S_M_INIT   SpuInitMalloc            exact   1.00
+func_80025274          0x80025274 libspu   S_IT       _spu_setInTransfer       regs    1.00
+func_8002529C          0x8002529C libspu   S_IT       _spu_getInTransfer       exact   1.00
+func_800252B4          0x800252B4 libsnd   VM_KEY     _SsVmKeyOn               changed 0.75
+func_80025810          0x80025810 libsnd   VM_KEY     _SsVmKeyOff              changed 0.84
+func_80025978          0x80025978 libsnd   VM_KEY     _SsVmSeKeyOn             changed 0.93
+func_80025A64          0x80025A64 libsnd   VM_KEY     _SsVmSeKeyOff            exact   1.00
+func_80025A98          0x80025A98 libsnd   VM_KEY     KeyOnCheck               exact   1.00
+func_80025AA4          0x80025AA4 libsnd   ?          ?                        ?       0.00
+func_80025AD8          0x80025AD8 libsnd   ?          ?                        ?       0.00
+func_80025B40          0x80025B40 libsnd   VM_N2P     note2pitch2              order   0.57
+func_80025C64          0x80025C64 libsnd   VM_NO1     vmNoiseOn                changed 0.80
+func_800261E4          0x800261E4 libsnd   ?          ?                        ?       0.00
+func_80026234          0x80026234 libsnd   VM_NOFF    vmNoiseOff               changed 0.69
+func_80026274          0x80026274 libsnd   VM_NOWOF   _SsVmKeyOffNow           changed 0.94
+func_80026344          0x80026344 libsnd   VM_NOWON   _SsVmKeyOnNow            changed 0.89
+func_80026814          0x80026814 libsnd   VM_PB      _SsVmPBVoice             changed 0.90
+func_80026A10          0x80026A10 libsnd   VM_PB      _SsVmPitchBend           changed 0.91
+func_80026AF4          0x80026AF4 libsnd   ?          ?                        ?       0.00
+func_80026B64          0x80026B64 libsnd   ?          ?                        ?       0.00
+func_80026BB4          0x80026BB4 libsnd   ?          ?                        ?       0.00
+func_80026C24          0x80026C24 libsnd   ?          ?                        ?       0.00
+func_80026C74          0x80026C74 libsnd   VM_SEQ     _SsVmSetSeqVol           changed 0.86
+func_800271F8          0x800271F8 libsnd   VM_SEQ     _SsVmGetSeqVol           changed 0.83
+func_8002725C          0x8002725C libsnd   VM_SEQ     _SsVmGetSeqLVol          changed 0.83
+func_800272A4          0x800272A4 libsnd   VM_SEQ     _SsVmGetSeqRVol          changed 0.83
+func_800272EC          0x800272EC libsnd   VM_SEQ     _SsVmSeqKeyOff           changed 0.71
+func_800273A4          0x800273A4 libsnd   VM_STAV    _SsVmSelectToneAndVag    changed 0.63
+func_80027474          0x80027474 libsnd   VM_VOL     _SsVmSetVol              changed 0.92
+func_80027A34          0x80027A34 libsnd   VM_VSU     _SsVmVSetUp              changed 0.89
+func_80027AF4          0x80027AF4 libsnd   VS_VAB     SsVabClose               regs    1.00
+func_80027B74          0x80027B74 libspu   S_M_F      SpuFree                  regs    1.00
+func_80027BF4          0x80027BF4 libspu   S_M_INT    _spu_gcSPU               changed 0.99
+func_80027EF4          0x80027EF4 libsnd   VS_VH      SsVabOpenHead            changed 0.95
+func_80027F28          0x80027F28 ?        ?          ?                        ?       0.00
+func_80027F94          0x80027F94 libspu   S_M_M      SpuMalloc                regs    1.00
+func_80028264          0x80028264 libsnd   VS_VH      SsVabOpenHeadSticky      changed 0.91
+func_80028298          0x80028298 libsnd   VS_VH      SsVabFakeHead            changed 0.91
+func_800282CC          0x800282CC libsnd   VM_KEY     ?                        fuzzy   1.00  # a variant of KeyOnCheck (func_80025A98's AC1 twin)
+func_800282D4          0x800282D4 libsnd   VS_VH      SsVabOpenHeadWithMode    changed 0.94
+func_800286B4          0x800286B4 libsnd   VS_VTB     SsVabTransBody           changed 0.99
+func_80028774          0x80028774 libspu   S_W        SpuWrite                 regs    1.00
+func_800287D4          0x800287D4 libspu   S_STSA     SpuSetTransferStartAddr  changed 0.92
+func_80028834          0x80028834 libspu   S_STM      SpuSetTransferMode       regs    1.00
+func_80028864          0x80028864 libsnd   VS_VTBP    SsVabTransBodyPartly     changed 0.94
+func_800289F4          0x800289F4 libspu   S_WP       SpuWritePartly           regs    1.00
+func_80028A84          0x80028A84 libsnd   VS_VTC     SsVabTransCompleted      exact   1.00
+func_80028AB4          0x80028AB4 libspu   S_ITC      SpuIsTransferCompleted   regs    1.00
+func_80028B64          0x80028B64 libgte   GEO_00     rsin                     exact   1.00
+func_80028BA0          0x80028BA0 libgte   GEO_00     sin_1                    exact   1.00
+func_80028C34          0x80028C34 libgte   GEO_01     rcos                     exact   1.00
+func_80028CD4          0x80028CD4 libgte   FOG_02     SetFogNearFar            regs    1.00
+func_80028DE4          0x80028DE4 libgte   ?          -                        known   0.00  # two data words between FOG_02 and MSC00, not code
+func_80028DEC          0x80028DEC libgte   MSC00      InitGeom                 exact   0.95
+func_80028E74          0x80028E74 libgte   MSC01      SquareRoot0              regs    1.00
+func_80028F04          0x80028F04 libgte   MSC02      InvSquareRoot            regs    1.00
+func_80028F90          0x80028F90 libgte   MSC02      VectorNormalS            regs    1.00
+func_80028FD4          0x80028FD4 libgte   MSC02      VectorNormalSS           regs    1.00
+func_80029004          0x80029004 libgte   MSC02      -                        regs    1.00  # AC1 func_800274B0
+func_800290C4          0x800290C4 libgte   MSC02      MatrixNormal             regs    1.00
+func_800291B4          0x800291B4 libgte   MSC06      LoadAverage12            exact   1.00
+func_80029204          0x80029204 libgte   MSC06      LoadAverage0             exact   1.00
+func_80029254          0x80029254 libgte   MSC06      LoadAverageShort12       exact   1.00
+func_800292DC          0x800292DC libgte   MSC06      LoadAverageShort0        exact   1.00
+func_80029364          0x80029364 libgte   MSC06      LoadAverageByte          exact   1.00
+func_800293C4          0x800293C4 libgte   MSC06      LoadAverageCol           exact   1.00
+func_80029444          0x80029444 libgte   MTX_000    MulMatrix0               exact   1.00
+func_80029554          0x80029554 libgte   MTX_001    MulRotMatrix             exact   1.00
+func_80029644          0x80029644 libgte   MTX_003    CompMatrix               exact   1.00
+func_800297A4          0x800297A4 libgte   MTX_004    ApplyMatrixLV            changed 0.98
+func_80029904          0x80029904 libgte   MTX_05     ApplyMatrix              exact   1.00
+func_80029954          0x80029954 libgte   MTX_06     ApplyMatrixSV            exact   1.00
+func_800299B4          0x800299B4 libgte   MTX_07     TransMatrix              exact   1.00
+func_800299E4          0x800299E4 libgte   MTX_08     ScaleMatrix              regs    1.00
+func_80029B24          0x80029B24 libgte   MTX_09     SetRotMatrix             exact   1.00
+func_80029B54          0x80029B54 libgte   MTX_10     SetLightMatrix           exact   1.00
+func_80029B84          0x80029B84 libgte   MTX_11     SetColorMatrix           exact   1.00
+func_80029BB4          0x80029BB4 libgte   MTX_12     SetTransMatrix           exact   1.00
+func_80029BD4          0x80029BD4 libgte   REG03      SetVertex0               exact   1.00
+func_80029BE4          0x80029BE4 libgte   REG03      SetVertex1               exact   1.00
+func_80029BF4          0x80029BF4 libgte   REG03      SetVertex2               exact   1.00
+func_80029C04          0x80029C04 libgte   REG03      SetVertexTri             exact   1.00
+func_80029C24          0x80029C24 libgte   REG03      SetRGBfifo               exact   1.00
+func_80029C38          0x80029C38 libgte   REG03      SetIR123                 exact   1.00
+func_80029C4C          0x80029C4C libgte   REG03      SetIR0                   exact   1.00
+func_80029C58          0x80029C58 libgte   REG03      SetSZfifo3               exact   1.00
+func_80029C6C          0x80029C6C libgte   REG03      SetSZfifo4               exact   1.00
+func_80029C84          0x80029C84 libgte   REG03      SetSXSYfifo              exact   1.00
+func_80029C98          0x80029C98 libgte   REG03      SetRii                   exact   1.00
+func_80029CAC          0x80029CAC libgte   REG03      SetMAC123                exact   1.00
+func_80029CC0          0x80029CC0 libgte   REG03      SetData32                exact   1.00
+func_80029CCC          0x80029CCC libgte   REG03      SetDQA                   exact   1.00
+func_80029CD8          0x80029CD8 libgte   REG03      SetDQB                   exact   1.00
+func_80029CE4          0x80029CE4 libgte   REG10      SetBackColor             exact   1.00
+func_80029D04          0x80029D04 libgte   REG11      SetFarColor              exact   1.00
+func_80029D24          0x80029D24 libgte   REG12      SetGeomOffset            exact   1.00
+func_80029D44          0x80029D44 libgte   REG13      SetGeomScreen            exact   1.00
+func_80029D54          0x80029D54 libgte   SMP_00     LightColor               exact   1.00
+func_80029D7C          0x80029D7C libgte   SMP_00     DpqColorLight            exact   1.00
+func_80029DA4          0x80029DA4 libgte   SMP_00     DpqColor3                exact   1.00
+func_80029DE0          0x80029DE0 libgte   SMP_00     Intpl                    exact   1.00
+func_80029E04          0x80029E04 libgte   SMP_00     Square12                 exact   1.00
+func_80029E2C          0x80029E2C libgte   SMP_00     Square0                  exact   1.00
+func_80029E54          0x80029E54 libgte   SMP_00     AverageZ3                exact   1.00
+func_80029E74          0x80029E74 libgte   SMP_00     AverageZ4                exact   1.00
+func_80029E98          0x80029E98 libgte   SMP_00     OuterProduct12           exact   1.00
+func_80029EF0          0x80029EF0 libgte   SMP_00     OuterProduct0            exact   1.00
+func_80029F48          0x80029F48 libgte   SMP_00     Lzc                      exact   1.00
+func_80029F64          0x80029F64 libgte   SMP_04     RotTrans                 exact   1.00
+func_80029F94          0x80029F94 libgte   FGO_01     RotMatrix                exact   1.00
+func_8002A224          0x8002A224 libgte   FGO_02     RotMatrixYXZ             exact   1.00
+func_8002A4B4          0x8002A4B4 libgte   RATAN      ratan2                   changed 0.97
+func_8002A634          0x8002A634 libgte   PATCHGTE   _patch_gte               changed 0.74
+func_8002A6E0          0x8002A6E0 libgte   PATCHGTE   -                        order   0.50  # AC1 func_80028D54
+func_8002A714          0x8002A714 libetc   VSYNC      VSync                    changed 0.94
+func_8002A88C          0x8002A88C libetc   VSYNC      v_wait                   regs    1.00
+func_8002A924          0x8002A924 libetc   INTR       ResetCallback            exact   1.00
+func_8002A954          0x8002A954 libetc   INTR       InterruptCallback        exact   1.00
+func_8002A984          0x8002A984 libetc   INTR       DMACallback              exact   1.00
+func_8002A9B4          0x8002A9B4 libetc   INTR       VSyncCallback            exact   1.00
+func_8002A9E8          0x8002A9E8 libetc   INTR       VSyncCallbacks           exact   1.00
+func_8002AA18          0x8002AA18 libetc   INTR       StopCallback             exact   1.00
+func_8002AA48          0x8002AA48 libetc   INTR       RestartCallback          exact   1.00
+func_8002AA78          0x8002AA78 libetc   INTR       CheckCallback            exact   1.00
+func_8002AA88          0x8002AA88 libetc   INTR       GetIntrMask              exact   1.00
+func_8002AAA0          0x8002AAA0 libetc   INTR       SetIntrMask              regs    1.00
+func_8002AAB8          0x8002AAB8 libetc   INTR       startIntr                regs    1.00
+func_8002AB90          0x8002AB90 libetc   INTR       trapIntr                 changed 0.94
+func_8002AD60          0x8002AD60 libetc   INTR       setIntr                  changed 0.95
+func_8002AEA8          0x8002AEA8 libetc   INTR       stopIntr                 changed 0.94
+func_8002AF48          0x8002AF48 libetc   INTR       restartIntr              changed 0.92
+func_8002AFC0          0x8002AFC0 libetc   INTR       memclr                   changed 0.89
+func_8002AFE4          0x8002AFE4 libetc   INTR_VB    startIntrVSync           changed 0.95
+func_8002B03C          0x8002B03C libetc   INTR_VB    trapIntrVSync            changed 0.96
+func_8002B0A8          0x8002B0A8 libetc   INTR_VB    setIntrVSync             exact   1.00
+func_8002B0D4          0x8002B0D4 libetc   INTR_VB    memclr                   changed 0.89
+func_8002B104          0x8002B104 libetc   INTR_DMA   startIntrDMA             regs    1.00
+func_8002B150          0x8002B150 libetc   INTR_DMA   trapIntrDMA              regs    1.00
+func_8002B2D0          0x8002B2D0 libetc   INTR_DMA   setIntrDMA               regs    1.00
+func_8002B37C          0x8002B37C libetc   INTR_DMA   memclr                   changed 0.89
+func_8002B3A4          0x8002B3A4 libetc   VMODE      SetVideoMode             regs    1.00
+func_8002B3B8          0x8002B3B8 libetc   VMODE      GetVideoMode             exact   1.00
+func_8002B3D4          0x8002B3D4 libapi   C57        InitHeap                 exact   1.00  # BIOS A0:39
+func_8002B3E4          0x8002B3E4 libapi   C68        FlushCache               exact   1.00  # BIOS A0:44
+func_8002B3FC          0x8002B3FC libapi   C114       _96_remove               exact   1.00  # BIOS A0:72
+func_8002B414          0x8002B414 libapi   A07        DeliverEvent             exact   1.00  # BIOS B0:07
+func_8002B424          0x8002B424 libapi   A08        OpenEvent                exact   1.00  # BIOS B0:08
+func_8002B434          0x8002B434 libapi   -          CloseEvent               exact   1.00  # BIOS B0:09
+func_8002B444          0x8002B444 libapi   A10        WaitEvent                exact   1.00  # BIOS B0:0A
+func_8002B454          0x8002B454 libapi   A11        TestEvent                exact   1.00  # BIOS B0:0B
+func_8002B464          0x8002B464 libapi   A12        EnableEvent              exact   1.00  # BIOS B0:0C
+func_8002B474          0x8002B474 libapi   -          DisableEvent             bios    1.00  # BIOS B0:0D
+func_8002B484          0x8002B484 libapi   A23        ReturnFromException      exact   1.00  # BIOS B0:17
+func_8002B494          0x8002B494 libapi   A24        ResetEntryInt            exact   1.00  # BIOS B0:18
+func_8002B4A4          0x8002B4A4 libapi   A25        HookEntryInt             exact   1.00  # BIOS B0:19
+func_8002B4B4          0x8002B4B4 libapi   A36        EnterCriticalSection     exact   1.00
+func_8002B4C4          0x8002B4C4 libapi   A37        ExitCriticalSection      exact   1.00
+func_8002B4D4          0x8002B4D4 libapi   A50        open                     exact   1.00  # BIOS B0:32
+func_8002B4E4          0x8002B4E4 libapi   -          lseek                    bios    1.00  # BIOS B0:33
+func_8002B4F4          0x8002B4F4 libapi   -          read                     exact   1.00  # BIOS B0:34
+func_8002B504          0x8002B504 libapi   -          write                    exact   1.00  # BIOS B0:35
+func_8002B514          0x8002B514 libapi   -          close                    exact   1.00  # BIOS B0:36
+func_8002B524          0x8002B524 libapi   -          format                   exact   1.00  # BIOS B0:41
+func_8002B534          0x8002B534 libapi   -          nextfile                 exact   1.00  # BIOS B0:43
+func_8002B544          0x8002B544 libapi   A91        ChangeClearPAD           exact   1.00  # BIOS B0:5B
+func_8002B554          0x8002B554 libapi   L10        ChangeClearRCnt          exact   1.00  # BIOS C0:0A
+func_8002B564          0x8002B564 libapi   COUNTER    SetRCnt                  exact   1.00
+func_8002B600          0x8002B600 libapi   COUNTER    GetRCnt                  exact   1.00
+func_8002B638          0x8002B638 libapi   COUNTER    StartRCnt                regs    1.00
+func_8002B668          0x8002B668 libapi   COUNTER    StopRCnt                 regs    1.00
+func_8002B69C          0x8002B69C libapi   COUNTER    ResetRCnt                regs    1.00
+func_8002B6D4          0x8002B6D4 libapi   ?          firstfile                known   0.00  # C wrapper over the B0:42 stub; game: firstfile(name, &dir) == &dir
+func_8002B870          0x8002B870 libapi   ?          ?                        ?       0.00
+func_8002B974          0x8002B974 libapi   ?          -                        known   0.00  # the BIOS B0:42 firstfile stub, reached only through firstfile (func_8002B6D4); BIOS B0:42 a variant of firstfile (func_8002B4E4's AC1 twin)
+func_8002B984          0x8002B984 libapi   PAD        SetInitPadFlag           regs    1.00
+func_8002B990          0x8002B990 libapi   PAD        ReadInitPadFlag          exact   1.00
+func_8002B9A0          0x8002B9A0 libapi   PAD        PAD_init                 changed 0.98
+func_8002BA30          0x8002BA30 libapi   PAD        InitPAD                  changed 0.98
+func_8002BAC0          0x8002BAC0 libapi   PAD        StartPAD                 changed 0.94
+func_8002BAF0          0x8002BAF0 libapi   PAD        StopPAD                  changed 0.89
+func_8002BB28          0x8002BB28 libapi   PAD        SetPatchPad              changed 0.96
+func_8002BBA0          0x8002BBA0 libapi   PAD        RemovePatchPad           exact   1.00
+func_8002BBD8          0x8002BBD8 libapi   PAD        _Pad1                    exact   1.00
+func_8002BC40          0x8002BC40 libapi   PAD        _IsVSync                 exact   1.00
+func_8002BC84          0x8002BC84 libapi   A18        InitPAD2                 exact   1.00  # BIOS B0:12
+func_8002BC94          0x8002BC94 libapi   A19        StartPAD2                exact   1.00  # BIOS B0:13
+func_8002BCA4          0x8002BCA4 libapi   A20        StopPAD2                 exact   1.00  # BIOS B0:14
+func_8002BCB4          0x8002BCB4 libapi   A21        PAD_init2                exact   1.00  # BIOS B0:15
+func_8002BCC4          0x8002BCC4 libapi   L02        SysEnqIntRP              exact   1.00  # BIOS C0:02
+func_8002BCD4          0x8002BCD4 libapi   L03        SysDeqIntRP              exact   1.00  # BIOS C0:03
+func_8002BCE4          0x8002BCE4 libapi   PATCH      EnablePAD                exact   1.00
+func_8002BCF8          0x8002BCF8 libapi   PATCH      DesablePAD               exact   1.00
+func_8002BD0C          0x8002BD0C libapi   PATCH      _patch_pad               regs    1.00
+func_8002BD84          0x8002BD84 libapi   PATCH      _remove_ChgclrPAD?       known   0.00  # after _patch_pad, called by InitPAD/PAD_init
+func_8002BDF4          0x8002BDF4 libapi   ?          InitHeap3?               known   0.00  # game: (heap, size); AC1 links InitHeap2/malloc2/free2 instead
+func_8002BE54          0x8002BE54 libapi   ?          malloc3?                 known   0.00  # game: p = malloc3(size)
+func_8002BF04          0x8002BF04 libapi   ?          free3?                   known   0.00  # game: free3(p)
+func_8002C054          0x8002C054 libc     A56        exit                     exact   1.00  # BIOS B0:38
+func_8002C06C          0x8002C06C libc     A63        puts                     exact   1.00  # BIOS B0:3F
+func_8002C084          0x8002C084 libc     C19        setjmp                   exact   1.00  # BIOS A0:13
+func_8002C094          0x8002C094 libc     C21        strcat                   exact   1.00  # BIOS A0:15
+func_8002C0A4          0x8002C0A4 libc     C23        strcmp                   exact   1.00  # BIOS A0:17
+func_8002C0B4          0x8002C0B4 libc     C24        strncmp                  exact   1.00  # BIOS A0:18
+func_8002C0C4          0x8002C0C4 libc     -          strcpy                   exact   1.00  # BIOS A0:19
+func_8002C0D4          0x8002C0D4 libc     C42        memcpy                   exact   1.00  # BIOS A0:2A
+func_8002C0E4          0x8002C0E4 libc     C43        memset                   exact   1.00  # BIOS A0:2B
+func_8002C0F4          0x8002C0F4 libc     C47        rand                     exact   1.00  # BIOS A0:2F
+func_8002C104          0x8002C104 libc     -          srand                    exact   1.00  # BIOS A0:30
+func_8002C114          0x8002C114 libapi   -          free                     bios    1.00  # BIOS A0:34
+func_8002C124          0x8002C124 libc     C63        printf                   exact   1.00  # BIOS A0:3F
+func_8002C134          0x8002C134 libgpu   SYS        ResetGraph               changed 0.87
+func_8002C2A8          0x8002C2A8 libgpu   SYS        SetGraphDebug            changed 0.86
+func_8002C304          0x8002C304 libgpu   SYS        SetGraphQueue            changed 0.95
+func_8002C3A8          0x8002C3A8 libgpu   SYS        GetGraphType             exact   1.00
+func_8002C3B8          0x8002C3B8 libgpu   SYS        DrawSyncCallback         changed 0.72
+func_8002C418          0x8002C418 libgpu   SYS        SetDispMask              regs    1.00
+func_8002C4B0          0x8002C4B0 libgpu   SYS        DrawSync                 regs    1.00
+func_8002C518          0x8002C518 libgpu   SYS        checkRECT                changed 0.92
+func_8002C634          0x8002C634 libgpu   SYS        ClearImage               changed 0.98
+func_8002C6C4          0x8002C6C4 libgpu   SYS        ClearImage2              regs    1.00
+func_8002C75C          0x8002C75C libgpu   SYS        LoadImage                regs    1.00
+func_8002C7BC          0x8002C7BC libgpu   SYS        StoreImage               regs    1.00
+func_8002C81C          0x8002C81C libgpu   SYS        MoveImage                changed 0.95
+func_8002C8D4          0x8002C8D4 libgpu   SYS        ClearOTag                changed 0.93
+func_8002C99C          0x8002C99C libgpu   SYS        ClearOTagR               changed 0.92
+func_8002CA48          0x8002CA48 libgpu   SYS        DrawPrim                 regs    1.00
+func_8002CAA4          0x8002CAA4 libgpu   SYS        DrawOTag                 regs    1.00
+func_8002CB14          0x8002CB14 libgpu   SYS        PutDrawEnv               changed 0.77
+func_8002CBD4          0x8002CBD4 libgpu   SYS        DrawOTagEnv              changed 0.80
+func_8002CCAC          0x8002CCAC libgpu   SYS        GetDrawEnv               regs    1.00
+func_8002CCE0          0x8002CCE0 libgpu   SYS        PutDispEnv               changed 0.78
+func_8002D1D8          0x8002D1D8 libgpu   SYS        GetDispEnv               regs    1.00
+func_8002D20C          0x8002D20C libgpu   SYS        GetODE                   exact   1.00
+func_8002D23C          0x8002D23C libgpu   SYS        SetTexWindow             regs    1.00
+func_8002D274          0x8002D274 libgpu   SYS        SetDrawArea              regs    1.00
+func_8002D2F4          0x8002D2F4 libgpu   SYS        SetDrawOffset            changed 0.93
+func_8002D334          0x8002D334 libgpu   SYS        SetPriority              changed 0.80
+func_8002D35C          0x8002D35C libgpu   SYS        ?                        fuzzy   0.80  # a variant of SetPriority (func_8002D334's AC1 twin)
+func_8002D384          0x8002D384 libgpu   SYS        SetDrawMode              changed 0.94
+func_8002D3D8          0x8002D3D8 libgpu   SYS        SetDrawEnv               changed 0.93
+func_8002D5D0          0x8002D5D0 libgpu   SYS        SetDrawEnv2              changed 0.95
+func_8002D840          0x8002D840 libgpu   SYS        ?                        ?       0.00
+func_8002D860          0x8002D860 libgpu   SYS        get_cs                   changed 0.75
+func_8002D8F8          0x8002D8F8 libgpu   SYS        get_ce                   changed 0.75
+func_8002D990          0x8002D990 libgpu   SYS        ?                        ?       0.00
+func_8002D9AC          0x8002D9AC libgpu   SYS        get_tw                   regs    1.00
+func_8002DA2C          0x8002DA2C libgpu   SYS        _status                  exact   1.00
+func_8002DA44          0x8002DA44 libgpu   SYS        _otc                     regs    1.00
+func_8002DB24          0x8002DB24 libgpu   SYS        _clr                     changed 0.81
+func_8002DD54          0x8002DD54 libgpu   SYS        _dws                     changed 0.98
+func_8002DF90          0x8002DF90 libgpu   SYS        _drs                     changed 0.98
+func_8002E210          0x8002E210 libgpu   SYS        _ctl                     regs    1.00
+func_8002E234          0x8002E234 libgpu   SYS        _getctl                  regs    1.00
+func_8002E248          0x8002E248 libgpu   SYS        _cwb                     changed 0.94
+func_8002E288          0x8002E288 libgpu   SYS        _cwc                     regs    1.00
+func_8002E2D0          0x8002E2D0 libgpu   SYS        _param                   exact   1.00
+func_8002E300          0x8002E300 libgpu   SYS        _addque                  exact   1.00
+func_8002E324          0x8002E324 libgpu   SYS        _addque2                 changed 0.96
+func_8002E5D4          0x8002E5D4 libgpu   SYS        _exeque                  changed 0.87
+func_8002E834          0x8002E834 libgpu   SYS        _reset                   regs    1.00
+func_8002E984          0x8002E984 libgpu   SYS        _sync                    changed 0.99
+func_8002EAC0          0x8002EAC0 libgpu   SYS        set_alarm                exact   1.00
+func_8002EAF4          0x8002EAF4 libgpu   SYS        get_alarm                changed 0.95
+func_8002EC38          0x8002EC38 libgpu   SYS        _version                 changed 0.84
+func_8002ECD8          0x8002ECD8 libgpu   ?          ?                        ?       0.00
+func_8002EDC4          0x8002EDC4 libgpu   ?          ?                        ?       0.00
+func_8002EEB0          0x8002EEB0 libgpu   ?          ?                        ?       0.00
+func_8002EFF4          0x8002EFF4 libgpu   ?          ?                        ?       0.00
+func_8002F0F0          0x8002F0F0 libgpu   ?          -                        known   0.00  # a DMA callback the four functions before it install (calls DMACallback)
+func_8002F118          0x8002F118 libgpu   SYS        memset                   changed 0.89
+func_8002F144          0x8002F144 libapi   C73        GPU_cw                   exact   1.00  # BIOS A0:49
+func_8002F154          0x8002F154 libgpu   PRIM       AddPrim                  known   1.00  # after the GPU_cw stub; two arguments (a2 is written first), not AddPrims; game: AddPrim(ot, p)
+func_8002F194          0x8002F194 libgpu   PRIM       MargePrim                fuzzy   1.00
+func_8002F1D4          0x8002F1D4 libcomb  ?          AddCOMB                  known   0.00  # EnterCriticalSection, AddDrv(the "sio" DCB at 0x8003E85C), Exit; game: AddCOMB()
+func_8002F218          0x8002F218 libcomb  ?          DelCOMB                  known   0.00  # DelDrv("sio")
+func_8002F264          0x8002F264 libcomb  ?          -                        known   0.00  # empty function (game C in the decomp)
+func_8002F26C          0x8002F26C libcomb  ?          ?                        ?       0.00
+func_8002F2C4          0x8002F2C4 libcomb  ?          ?                        ?       0.00
+func_8002F518          0x8002F518 libcomb  ?          ?                        ?       0.00
+func_8002F570          0x8002F570 libcomb  ?          ?                        ?       0.00
+func_8002F7CC          0x8002F7CC libcomb  ?          _comb_control            known   0.00  # game: _comb_control(1, 3, 2073600) (baud rate), (0, 0, 0) & 0x80 (status)
+func_8002FCA0          0x8002FCA0 libcomb  ?          ?                        ?       0.00
+func_8002FD1C          0x8002FD1C libcomb  ?          ?                        ?       0.00
+func_80030078          0x80030078 libcomb  ?          ?                        ?       0.00
+func_8003016C          0x8003016C libcomb  ?          ?                        fuzzy   1.00  # a variant of KeyOnCheck (func_80025A98's AC1 twin)
+func_80030174          0x80030174 libcomb  ?          ?                        fuzzy   1.00  # a variant of KeyOnCheck (func_80025A98's AC1 twin)
+func_8003017C          0x8003017C libcomb  ?          ?                        ?       0.00
+func_8003020C          0x8003020C libcomb  ?          ?                        ?       0.00
+func_800302F4          0x800302F4 libcomb  ?          ?                        fuzzy   1.00  # a variant of KeyOnCheck (func_80025A98's AC1 twin)
+func_80030304          0x80030304 libapi   A71        AddDrv                   exact   1.00  # BIOS B0:47
+func_80030314          0x80030314 libapi   A72        DelDrv                   exact   1.00  # BIOS B0:48
+func_80030324          0x80030324 libpad   ?          ?                        ?       0.00
+func_80030344          0x80030344 libpad   ?          PadStartCom              known   0.00  # game: after PadInitDirect/PadSetAct; enqueues libpad's VSync handler
+func_80030364          0x80030364 libpad   ?          PadStopCom?              known   0.00  # the inverse of PadStartCom's handler set-up
+func_80030384          0x80030384 libpad   ?          ?                        ?       0.00
+func_800303D0          0x800303D0 libpad   ?          PadGetState              known   0.00  # game: PadGetState(port << 4), compared with 6 (stable) and 2
+func_8003049C          0x8003049C libpad   ?          ?                        ?       0.00
+func_80030594          0x80030594 libpad   ?          PadInfoAct               known   0.00  # game: PadInfoAct(port << 4, -1, 0) = the number of actuators (2 = DualShock)
+func_80030668          0x80030668 libpad   ?          ?                        ?       0.00
+func_80030710          0x80030710 libpad   ?          PadSetActAlign           known   0.00  # game: while (PadSetActAlign(port << 4, align) == 0)
+func_80030748          0x80030748 libpad   ?          ?                        ?       0.00
+func_80030790          0x80030790 libpad   ?          PadSetAct                known   0.00  # game: PadSetAct(port, act, 4)
+func_800307E4          0x800307E4 libpad   ?          ?                        ?       0.00
+func_800308FC          0x800308FC libpad   ?          ?                        ?       0.00
+func_80030928          0x80030928 libpad   ?          ?                        ?       0.00
+func_80030990          0x80030990 libpad   ?          ?                        ?       0.00
+func_80030B20          0x80030B20 libpad   ?          ?                        fuzzy   0.80  # a variant of OpenTIM (func_8002F264's AC1 twin)
+func_80030B34          0x80030B34 libpad   ?          ?                        ?       0.00
+func_80030C00          0x80030C00 libpad   ?          ?                        fuzzy   0.80  # a variant of RemovePatchPad (func_8002BBA0's AC1 twin)
+func_80030C44          0x80030C44 libpad   ?          ?                        ?       0.00
+func_80030F78          0x80030F78 libpad   ?          ?                        ?       0.00
+func_80031068          0x80031068 libpad   ?          ?                        ?       0.00
+func_80031278          0x80031278 libpad   ?          ?                        ?       0.00
+func_800314F0          0x800314F0 libpad   ?          ?                        ?       0.00
+func_80031580          0x80031580 libpad   ?          ?                        ?       0.00
+func_800315B4          0x800315B4 libpad   ?          ?                        ?       0.00
+func_800315C0          0x800315C0 libpad   ?          ?                        ?       0.00
+func_800315D0          0x800315D0 libpad   ?          ?                        ?       0.00
+func_80031654          0x80031654 libpad   ?          ?                        ?       0.00
+func_800318C4          0x800318C4 libpad   ?          ?                        ?       0.00
+func_800318FC          0x800318FC libpad   ?          ?                        ?       0.00
+func_800319D0          0x800319D0 libpad   ?          ?                        ?       0.00
+func_80031A78          0x80031A78 libpad   ?          ?                        ?       0.00
+func_80031E70          0x80031E70 libpad   ?          ?                        ?       0.00
+func_80031ED8          0x80031ED8 libpad   ?          ?                        ?       0.00
+func_80031EF4          0x80031EF4 libpad   ?          ?                        ?       0.00
+func_80031FBC          0x80031FBC libpad   ?          ?                        ?       0.00
+func_80032054          0x80032054 libpad   ?          ?                        ?       0.00
+func_800320A8          0x800320A8 libpad   ?          ?                        ?       0.00
+func_80032108          0x80032108 libpad   ?          ?                        ?       0.00
+func_80032128          0x80032128 libpad   ?          ?                        ?       0.00
+func_8003213C          0x8003213C libpad   ?          ?                        ?       0.00
+func_8003215C          0x8003215C libpad   ?          ?                        ?       0.00
+func_8003217C          0x8003217C libpad   ?          ?                        ?       0.00
+func_8003219C          0x8003219C libpad   ?          ?                        ?       0.00
+func_800321B4          0x800321B4 libpad   ?          ?                        ?       0.00
+func_800321FC          0x800321FC libpad   ?          ?                        ?       0.00
+func_800322D4          0x800322D4 libpad   ?          ?                        ?       0.00
+func_80032380          0x80032380 libpad   ?          ?                        ?       0.00
+func_8003240C          0x8003240C libpad   ?          ?                        ?       0.00
+func_800327C4          0x800327C4 libpad   ?          PadInitDirect            known   0.00  # game: PadInitDirect(buf1, buf2); installs seven state callbacks
+func_80032924          0x80032924 libpad   ?          ?                        ?       0.00
+func_8003298C          0x8003298C libpad   ?          ?                        ?       0.00
+func_80032A80          0x80032A80 libpad   ?          ?                        ?       0.00
+func_80032A90          0x80032A90 libpad   ?          ?                        ?       0.00
+func_80032B4C          0x80032B4C libpad   ?          ?                        ?       0.00
+func_80032DC8          0x80032DC8 libpad   ?          ?                        ?       0.00
+func_80032E00          0x80032E00 libpad   ?          ?                        ?       0.00
+func_80032E24          0x80032E24 libapi   -          bzero                    bios    1.00  # BIOS A0:28
+func_80032E34          0x80032E34 libpad   ?          ?                        ?       0.00
+func_80032E68          0x80032E68 libpad   ?          ?                        ?       0.00
+func_80032F78          0x80032F78 libpad   ?          ?                        ?       0.00
+func_800331DC          0x800331DC libpad   ?          ?                        ?       0.00
+func_800332BC          0x800332BC libpad   ?          ?                        ?       0.00
+func_800332F4          0x800332F4 libpad   ?          ?                        ?       0.00
+func_80033314          0x80033314 libpad   ?          ?                        ?       0.00
+func_800333B4          0x800333B4 libmcx   ?          McxStartCom?             known   0.00  # main() calls it after _bu_init; enqueues a VSync-priority handler pair (0x8003E99C) and clears RCnt3
+func_80033424          0x80033424 libmcx   ?          McxStopCom?              known   0.00  # the inverse of func_800333B4
+func_80033464          0x80033464 libmcx   ?          ?                        ?       0.00
+func_800334B8          0x800334B8 libmcx   ?          ?                        fuzzy   0.95  # a variant of _IsVSync (func_8002BC40's AC1 twin)
+func_800334F8          0x800334F8 libmcx   ?          ?                        ?       0.00
+func_80033538          0x80033538 libmcx   ?          ?                        ?       0.00
+func_800336E0          0x800336E0 libmcx   ?          ?                        ?       0.00
+func_80033824          0x80033824 libmcx   ?          ?                        ?       0.00
+func_800338F8          0x800338F8 libmcx   ?          ?                        ?       0.00
+func_80033918          0x80033918 libmcx   ?          ?                        ?       0.00
+func_800339B8          0x800339B8 libmcx   ?          ?                        ?       0.00
+func_80033B50          0x80033B50 libmcx   ?          McxSync                  known   0.00  # game: McxSync(0, &cmd, &result), result 0 done, 2 retry
+func_80033CA4          0x80033CA4 libmcx   ?          ?                        ?       0.00
+func_80033CF4          0x80033CF4 libmcx   ?          ?                        ?       0.00
+func_80033F10          0x80033F10 libmcx   ?          ?                        ?       0.00
+func_80033FBC          0x80033FBC libmcx   ?          ?                        ?       0.00
+func_80034000          0x80034000 libmcx   ?          ?                        ?       0.00
+func_80034094          0x80034094 libmcx   ?          ?                        ?       0.00
+func_80034168          0x80034168 libmcx   ?          ?                        ?       0.00
+func_8003421C          0x8003421C libmcx   ?          ?                        ?       0.00
+func_80034244          0x80034244 libmcx   ?          ?                        ?       0.00
+func_800342E4          0x800342E4 libmcx   ?          ?                        ?       0.00
+func_80034304          0x80034304 libmcx   ?          ?                        ?       0.00
+func_80034398          0x80034398 libmcx   ?          ?                        ?       0.00
+func_800344AC          0x800344AC libmcx   ?          ?                        ?       0.00
+func_8003454C          0x8003454C libmcx   ?          ?                        ?       0.00
+func_80034630          0x80034630 libmcx   ?          ?                        ?       0.00
+func_80034744          0x80034744 libmcx   ?          ?                        ?       0.00
+func_80034808          0x80034808 libmcx   ?          ?                        ?       0.00
+func_800348D0          0x800348D0 libmcx   ?          ?                        ?       0.00
+func_80034990          0x80034990 libmcx   ?          ?                        ?       0.00
+func_80034A68          0x80034A68 libmcx   ?          ?                        ?       0.00
+func_80034C78          0x80034C78 libmcx   ?          ?                        ?       0.00
+func_80034D38          0x80034D38 libmcx   ?          ?                        ?       0.00
+func_80034E3C          0x80034E3C libmcx   ?          ?                        ?       0.00
+func_80035028          0x80035028 libmcx   ?          ?                        ?       0.00
+func_80035148          0x80035148 libmcx   ?          ?                        ?       0.00
+func_80035208          0x80035208 libmcx   ?          ?                        ?       0.00
+func_800352DC          0x800352DC libmcx   ?          ?                        ?       0.00
+func_80035448          0x80035448 libmcx   ?          ?                        ?       0.00
+func_800356F8          0x800356F8 libmcx   ?          McxShowTrans             known   0.00  # game: McxShowTrans(port, 1, 10) after a successful sync
+func_800357A8          0x800357A8 libmcx   ?          ?                        ?       0.00
+func_80035828          0x80035828 libmcx   ?          McxHideTrans             known   0.00  # game: McxHideTrans(port), the twin of the McxShowTrans path
+func_800358CC          0x800358CC libmcx   ?          ?                        ?       0.00
+func_80035988          0x80035988 libmcx   ?          ?                        ?       0.00
+func_80035A08          0x80035A08 libmcx   ?          ?                        ?       0.00
+func_80035AAC          0x80035AAC libmcx   ?          ?                        ?       0.00
+func_80035AE8          0x80035AE8 libmcx   ?          ?                        ?       0.00
+func_80035BA4          0x80035BA4 libmcx   ?          ?                        ?       0.00
+func_80035C78          0x80035C78 libmcx   ?          McxCardType?             known   0.00  # game: while (X(port) == 0) before McxSync; one-argument async request
+func_80035CA4          0x80035CA4 libmcx   ?          ?                        ?       0.00
+func_80035D4C          0x80035D4C libmcx   ?          ?                        ?       0.00
+func_80035D70          0x80035D70 libmcx   ?          ?                        ?       0.00
+func_80035DF0          0x80035DF0 libmcx   ?          ?                        ?       0.00
+func_80035E90          0x80035E90 libmcx   ?          ?                        ?       0.00
+func_80035EB4          0x80035EB4 libmcx   ?          ?                        ?       0.00
+func_80035FF4          0x80035FF4 libmcx   ?          ?                        ?       0.00
+func_800360BC          0x800360BC libmcx   ?          ?                        ?       0.00
+func_80036264          0x80036264 libmcx   ?          ?                        ?       0.00
+func_80036598          0x80036598 libmcx   ?          ?                        ?       0.00
+func_80036640          0x80036640 libmcx   ?          ?                        ?       0.00
+func_80036664          0x80036664 libmcx   ?          ?                        ?       0.00
+func_80036724          0x80036724 ?        ?          ?                        ?       0.00
+func_80036784          0x80036784 ?        ?          ?                        ?       0.00
+func_80036878          0x80036878 ?        ?          ?                        ?       0.00
+func_800368F0          0x800368F0 ?        ?          ?                        ?       0.00
+func_80036904          0x80036904 ?        ?          ?                        ?       0.00
+func_80036944          0x80036944 ?        ?          ?                        ?       0.00
+func_80036AB4          0x80036AB4 libapi   -          index                    bios    1.00  # BIOS A0:1C
+fdat206:func_800CAC2C  0x800CAC2C libpress LIBPRESS   DecDCTGetEnv             exact   1.00
+fdat206:func_800CACB8  0x800CACB8 libpress LIBPRESS   DecDCTPutEnv             regs    1.00
+fdat206:func_800CAD50  0x800CAD50 libpress LIBPRESS   DecDCTBufSize            exact   1.00
+fdat206:func_800CAD5C  0x800CAD5C libpress LIBPRESS   DecDCTin                 exact   1.00
+fdat206:func_800CADD8  0x800CADD8 libpress LIBPRESS   DecDCTout                exact   1.00
+fdat206:func_800CADF8  0x800CADF8 libpress LIBPRESS   DecDCTinSync             exact   1.00
+fdat206:func_800CAE34  0x800CAE34 libpress LIBPRESS   DecDCToutSync            exact   1.00
+fdat206:func_800CAE70  0x800CAE70 libpress LIBPRESS   DecDCTinCallback         exact   1.00
+fdat206:func_800CAE94  0x800CAE94 libpress LIBPRESS   DecDCToutCallback        exact   1.00
+fdat206:func_800CAEB8  0x800CAEB8 libpress LIBPRESS   MDEC_reset               regs    1.00
+fdat206:func_800CAFA8  0x800CAFA8 libpress LIBPRESS   MDEC_in                  regs    1.00
+fdat206:func_800CB038  0x800CB038 libpress LIBPRESS   MDEC_out                 regs    1.00
+fdat206:func_800CB0C4  0x800CB0C4 libpress LIBPRESS   MDEC_in_sync             changed 0.97
+fdat206:func_800CB158  0x800CB158 libpress LIBPRESS   MDEC_out_sync            changed 0.97
+fdat206:func_800CB1EC  0x800CB1EC libpress LIBPRESS   MDEC_status              exact   1.00
+fdat206:func_800CB204  0x800CB204 libpress LIBPRESS   timeout                  known   0.51  # prints less than AC1's (0x7C vs 0x130 bytes)
+fdat206:func_800CB288  0x800CB288 libpress VLC        DecDCTvlcSize            changed 0.96
+fdat206:func_800CB2B8  0x800CB2B8 libpress VLC        DecDCTvlc                changed 0.91

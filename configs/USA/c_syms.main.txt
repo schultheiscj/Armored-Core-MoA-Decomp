@@ -1,0 +1,3 @@
+D_80045928_b = 0x80045928;  /* the pad block again, under another name (func_80017240 rebuilds its address) */
+D_80043C70_s = 0x80043C70;  /* the system block, not volatile (func_80015994) */
+D_800441D8_s = 0x800441D8;  /* the sound block whole (D_800441D8 is its first SVECTOR) */

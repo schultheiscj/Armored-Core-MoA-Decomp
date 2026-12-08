@@ -1,0 +1,396 @@
+#!/usr/bin/env python3
+"""Build and verify Armored Core: Master of Arena (USA, SLUS-01030/01081) byte-identical.
+
+Units (each split by splat from configs/USA/<unit>.yaml; list in configs/USA/units.txt):
+
+  main         dumps/disc1/SLUS_010.30        PS-X EXE, 0x80011000 (disc 2's SLUS_010.81 is the same file)
+  fdat206-211  dumps/fdat/FDAT_206-211.BIN    the six programs from GG/COM/FDAT.T, loaded at 0x80050DD8
+                                              (the exe's .bss end), one at a time
+  fdat000-200  dumps/fdat/FDAT_NNN.BIN        overlays (entries 0, 5, ..., 95 and 200) at 0x800A0DD0
+
+Two kinds of translation unit:
+
+  * asm data/rodata/header/text (asm/USA/<unit>/**/*.s outside nonmatchings/ and
+    matchings/) -> assembled straight with mips-linux-gnu-as.
+  * C source (src/<unit>/**/*.c) -> preprocess (gcc -E) -> PSY-Q cc1 -> maspsx ->
+    mips-linux-gnu-as. A C file's INCLUDE_ASM stubs pull the per-function
+    nonmatchings .s in through the assembler, so nonmatchings/ is never assembled
+    on its own.
+
+Each unit is linked with its splat linker script plus the auto symbol files (an
+overlay resolves the exe's functions through them), objcopied to a raw image and
+SHA-1-checked against the retail file. Success prints, per unit:
+
+    build/USA/out/SLUS_010.30: OK
+    build/USA/out/FDAT_206.BIN: OK
+    ...
+
+Usage:
+    python tools/build_ac.py                 # everything
+    python tools/build_ac.py --units main    # just the exe
+    python tools/build_ac.py --cc1 PATH      # compiler experiment (one cc1 for every unit)
+"""
+import argparse
+import hashlib
+import os
+import platform
+import re
+import shutil
+import struct
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BUILD = "build/USA"
+OUT = "build/USA/out"
+
+# unit -> (retail file, output name), from configs/USA/units.txt (tools/gen_configs.py)
+UNITS = {}
+SHA1 = {}
+ALIASES = {}   # built unit -> [(alias unit, sha1)] (none so far: every MOA code entry is distinct)
+for _line in open(os.path.join(ROOT, "configs", "USA", "units.txt")):
+    _f = _line.split()
+    if not _f or _f[0].startswith("#"):
+        continue
+    UNITS[_f[0]] = (_f[1], os.path.basename(_f[1]))
+    SHA1[_f[0]] = _f[3]
+
+# Flags for asm TUs (data/rodata/header): already final machine asm, -O0 keeps as
+# from reordering.
+AS_FLAGS = ["-EL", "-march=r3000", "-mtune=r3000", "-no-pad-sections", "-O0", "-G0"]
+
+CPP_FLAGS = [
+    "-E", "-P", "-undef", "-nostdinc",
+    "-D_LANGUAGE_C", "-DVER_USA",
+    "-I", "include", "-I", BUILD,
+]
+# Compiler pin: AC1 was GCC 2.7.2 (PsyQ 4.0 SN32); MOA is GCC 2.8.1 SN32 (see cc1_bin).
+CC1_FLAGS = [
+    "-O2", "-mips1", "-mcpu=3000", "-w",
+    "-funsigned-char", "-fpeephole", "-ffunction-cse",
+    "-fpcc-struct-return", "-fcommon",
+    "-msoft-float", "-mgas", "-fgnu-linker",
+    "-gcoff", "-G0", "-quiet",
+]
+MASPSX_FLAGS = ["--aspsx-version=2.56", "--run-assembler"]
+MASPSX_AS_FLAGS = ["-EL", "-march=r3000", "-mtune=r3000", "-no-pad-sections", "-G0", "-I", "include"]
+# Per-unit or per-file extra cc1 flags ("unit" or "unit/file.c").
+UNIT_CC1 = {"main": ["-G8"]}
+UNIT_ASPSX = {"main": "2.77"}
+# Per-unit small-data limit for maspsx/as: main's gp-relative globals are tentative definitions
+# (`.comm`) in its C file, which maspsx addresses through $gp when they fit.
+UNIT_SDATA = {"main": "-G8"}
+# Per-unit functions whose divisions carry the assembler's zero/overflow checks (maspsx's --expand-div,
+# but only inside these functions): main's link driver call has them, the game code around it does not.
+UNIT_EXPAND_DIV = {}
+
+
+def binutils_dir():
+    env = os.environ.get("AC_BINUTILS")
+    if env:
+        return env
+    system = platform.system()
+    if system == "Windows":
+        return os.path.join(ROOT, "tools", "windows", "binutils")
+    if system == "Darwin":
+        return os.path.join(ROOT, "tools", "macos", "binutils")
+    return os.path.join(ROOT, "tools", "linux", "binutils")
+
+
+def tool(name):
+    d = binutils_dir()
+    exe = os.path.join(d, "mips-linux-gnu-%s.exe" % name)
+    if not os.path.exists(exe):
+        exe = os.path.join(d, "mips-linux-gnu-%s" % name)
+    if not os.path.exists(exe):
+        exe = "mips-linux-gnu-%s" % name
+    return exe
+
+
+def cpp_bin():
+    env = os.environ.get("AC_CPP")
+    if env:
+        return env
+    if platform.system() == "Windows":
+        return os.path.join(ROOT, "tools", "windows", "gcc-win", "bin", "gcc.exe")
+    return "cpp"
+
+
+def cc1_bin():
+    env = os.environ.get("AC_CC1")
+    if env:
+        return env
+    if platform.system() == "Windows":
+        # MOA: GCC 2.8.1 SN32 BUILD 4.0.0010 (docs/STATUS.md, compiler pin): it fills the epilogue's
+        # jr ra delay slot, which AC1's 2.7.2 build leaves as a nop
+        return os.path.join(ROOT, "tools", "windows", "gcc-psx", "CC1PSX.EXE")
+    return os.path.join(ROOT, "tools", "linux", "gcc-2.7.2-cdk", "cc1")
+
+
+def maspsx_py():
+    return os.path.join(ROOT, "tools", "maspsx", "maspsx.py")
+
+
+def run(cmd, stdin_devnull=False, quiet=False):
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True,
+                       stdin=subprocess.DEVNULL if stdin_devnull else None)
+    if r.returncode != 0 and not quiet:
+        sys.stderr.write(" ".join(cmd) + "\n")
+        sys.stderr.write(r.stdout)
+        sys.stderr.write(r.stderr)
+    return r.returncode
+
+
+def sha1(path):
+    h = hashlib.sha1()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 16), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def obj_for(src):
+    rel = os.path.relpath(src, ROOT).replace("\\", "/")
+    obj = os.path.join(ROOT, BUILD, rel + ".o")
+    os.makedirs(os.path.dirname(obj), exist_ok=True)
+    return obj
+
+
+def clean_unit(unit):
+    """Drop the unit's objects from earlier builds: a step that fails to replace one (or a source
+    that is gone) must not leave the linker an old object to verify."""
+    for sub in ("src", os.path.join("asm", "USA")):
+        shutil.rmtree(os.path.join(ROOT, BUILD, sub, unit), ignore_errors=True)
+
+
+def assemble_asm(unit, as_bin):
+    root = os.path.join(ROOT, "asm", "USA", unit)
+    for dirpath, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if d not in ("nonmatchings", "matchings")]
+        for name in sorted(files):
+            if not name.endswith(".s"):
+                continue
+            src = os.path.join(dirpath, name)
+            cmd = [as_bin] + AS_FLAGS + ["-I", "include", "-o", obj_for(src), src]
+            if run(cmd) != 0:
+                print("BUILD FAILED: assembling %s" % os.path.relpath(src, ROOT))
+                return False
+    return True
+
+
+def extract_rodata(src):
+    """INCLUDE_RODATA(folder, SYM) for rodata splat migrated into a function already matched
+    in C: splat writes no nonmatchings/SYM.s for it, only the function's file under matchings/
+    (disassemble_all). Cut SYM's dlabel block out of that file into folder/SYM.s."""
+    text = open(src).read()
+    for folder, sym in re.findall(r'^INCLUDE_RODATA\("([^"]+)", (\w+)\);', text, re.M):
+        dst = os.path.join(ROOT, folder, sym + ".s")
+        if os.path.exists(dst):
+            continue
+        mdir = os.path.join(ROOT, folder.replace("/nonmatchings/", "/matchings/"))
+        ndir = os.path.join(ROOT, folder)
+        block = None
+        # matchings/ after a re-split; the function's old nonmatchings/ file before one
+        names = [os.path.join(mdir, n) for n in sorted(os.listdir(mdir))] if os.path.isdir(mdir) else []
+        names += [os.path.join(ndir, n) for n in sorted(os.listdir(ndir))
+                  if n.startswith("func_")] if os.path.isdir(ndir) else []
+        for name in names:
+            t = open(name).read()
+            m = re.search(r"(?:\.align \d+\n)?nonmatching %s\n.*?enddlabel %s\n" % (sym, sym), t, re.S)
+            if m:
+                block = m.group(0)
+                break
+        if block is None:
+            print("BUILD FAILED: %s: no rodata block for %s under %s" % (src, sym, mdir))
+            return False
+        with open(dst, "w", newline="\n") as fh:
+            fh.write(".section .rodata\n\n" + block)
+    return True
+
+
+def rdata_word_align(s_file):
+    """cc1 puts `.align 3` before each jump table in .rdata. Retail tables sit only 4-aligned:
+    the original link packed objects at 4-byte boundaries, so 8-alignment held only inside the
+    retail object, and any pad it produced is already part of the splat rodata in front of the
+    table. In .rdata, `.align 3` becomes `.align 2`."""
+    lines = open(s_file).read().split("\n")
+    sec = None
+    for i, l in enumerate(lines):
+        s = l.strip()
+        if s in (".text", ".data", ".rdata", ".bss", ".sdata") or s.startswith(".section"):
+            sec = s.split()[-1] if s.startswith(".section") else s
+            sec = sec.rstrip(",")
+        elif sec in (".rdata", ".rodata") and re.match(r"^\.align\s+3$", s):
+            lines[i] = l.replace("3", "2")
+    open(s_file, "w", newline="\n").write("\n".join(lines))
+
+
+def compile_c(unit, cpp, cc1, as_bin):
+    root = os.path.join(ROOT, "src", unit)
+    if not os.path.isdir(root):
+        return True
+    tmp = os.path.join(ROOT, BUILD, "tmp")
+    os.makedirs(tmp, exist_ok=True)
+    for dirpath, _dirs, files in os.walk(root):
+        for name in sorted(files):
+            if not name.endswith(".c"):
+                continue
+            src = os.path.join(dirpath, name)
+            rel = os.path.relpath(src, ROOT).replace("\\", "/")
+            key = "%s/%s" % (unit, os.path.relpath(src, root).replace("\\", "/"))
+            obj = obj_for(src)
+            base = os.path.join(tmp, rel.replace("/", "_"))
+            i_file, s_file = base + ".i", base + ".s"
+            if not extract_rodata(src):
+                return False
+            if run([cpp] + CPP_FLAGS + ["-o", i_file, src]) != 0:
+                print("BUILD FAILED: preprocessing %s" % rel)
+                return False
+            cc1_flags = CC1_FLAGS + UNIT_CC1.get(key, UNIT_CC1.get(unit, []))
+            if run([cc1, i_file] + cc1_flags + ["-o", s_file], stdin_devnull=True) != 0:
+                print("BUILD FAILED: compiling %s" % rel)
+                return False
+            rdata_word_align(s_file)
+            mflags = [f for f in MASPSX_FLAGS if not f.startswith("--aspsx-version")]
+            mflags.append("--aspsx-version=" + UNIT_ASPSX.get(key, UNIT_ASPSX.get(unit, "2.56")))
+            if unit in UNIT_SDATA:
+                mflags.append("--use-comm-section")  # leave them common: the data file defines them
+                mflags.append("--gp-allow-offset")  # and reach their members through $gp, as .sdata ones
+            if unit in UNIT_EXPAND_DIV:
+                mflags.append("--expand-div-funcs=" + ",".join(UNIT_EXPAND_DIV[unit]))
+            cmd = [sys.executable, maspsx_py()] + mflags + [
+                "--gnu-as-path=%s" % os.path.abspath(as_bin)] + [
+                UNIT_SDATA.get(unit, f) if f == "-G0" else f for f in MASPSX_AS_FLAGS] + ["-o", obj, s_file]
+            if run(cmd, stdin_devnull=True) != 0:
+                print("BUILD FAILED: maspsx/as %s" % rel)
+                return False
+    return True
+
+
+def elf_symbols(path):
+    """(name, value, shndx, global?) of every symbol in a 32-bit little-endian ELF, and its section headers
+    as (name, addr, size)."""
+    d = open(path, "rb").read()
+    shoff, = struct.unpack_from("<I", d, 0x20)
+    shentsize, shnum, shstrndx = struct.unpack_from("<HHH", d, 0x2E)
+    sh = [struct.unpack_from("<10I", d, shoff + i * shentsize) for i in range(shnum)]
+    text = lambda tab, o: d[tab[4] + o:d.index(b"\0", tab[4] + o)].decode()
+    syms = []
+    for s in sh:
+        if s[1] == 2:  # SHT_SYMTAB
+            for o in range(s[4], s[4] + s[5], 16):
+                name, value, _size, info, _other, shndx = struct.unpack_from("<IIIBBH", d, o)
+                syms.append((text(sh[s[6]], name), value, shndx, info >> 4 != 0))
+    return syms, [(text(sh[shstrndx], s[0]), s[3], s[5]) for s in sh]
+
+
+def relocatable_undefined_syms(unit, auto, c_syms, ld_script):
+    """undefined_syms_auto without the entries the unit defines itself; returns the file to link with.
+
+    splat writes `D_x = 0xADDR;` there for every address the code refers to that is no symbol's start, and it
+    does so even when the data asm goes on to define D_x with a dlabel (or 1664.c with a tentative definition).
+    ld lets the script's assignment win without a word, so the symbol is absolute: the build matches, but pad
+    the unit and every reference to it stays at the retail address (tools/shift_test.py). An entry is dropped
+    here when one of the unit's objects defines the name (the label has the same value) or when c_syms does:
+    the few in-image addresses with no label of their own (the middle of a string block or of a function) are
+    listed there as `D_x = <label before it> + offset;`. Entries outside the image (the exe's data for an
+    overlay, .bss, hardware) stay absolute: upstream's design. No value changes, so the image is byte-identical;
+    only what the values are relative to does."""
+    script = open(os.path.join(ROOT, ld_script)).read()
+    defined = set()
+    for obj in sorted(set(re.findall(r"^\s*(\S+\.o)\(", script, re.M))):
+        defined.update(n for n, _v, shndx, glob in elf_symbols(os.path.join(ROOT, obj))[0]
+                       if glob and shndx not in (0, 0xFFF2))  # neither undefined nor common
+    if os.path.exists(os.path.join(ROOT, c_syms)):
+        defined.update(re.findall(r"^\s*(\w+)\s*=", open(os.path.join(ROOT, c_syms)).read(), re.M))
+    out = "%s/undefined_syms_auto.%s.txt" % (BUILD, unit)
+    with open(os.path.join(ROOT, out), "w", newline="\n") as fh:
+        for line in open(os.path.join(ROOT, auto)).read().split("\n"):
+            m = re.match(r"\s*(\w+)\s*=", line)
+            if not (m and m.group(1) in defined):
+                fh.write(line + "\n")
+    return out
+
+
+def link(unit, ld_bin, objcopy_bin, verify=True):
+    target, out_name = UNITS[unit]
+    ld_script = "linkers/USA/%s.ld" % unit
+    if not os.path.exists(os.path.join(ROOT, ld_script)):
+        print("BUILD FAILED: %s missing (run splat on configs/USA/%s first)" % (ld_script, unit))
+        return False
+    cmd = [ld_bin, "-EL"]
+    p = "linkers/USA/undefined_funcs_auto.%s.txt" % unit
+    if os.path.exists(os.path.join(ROOT, p)):
+        cmd += ["-T", p]
+    # symbols only matched C references (the asm reaches them as base+offset of another
+    # symbol, so splat never lists them): configs/USA/c_syms.<unit>.txt, `name = 0xADDR;` outside the
+    # unit's image and `name = LABEL + 0xOFF;` inside it, so that they move with the unit
+    c_syms = "configs/USA/c_syms.%s.txt" % unit
+    p = "linkers/USA/undefined_syms_auto.%s.txt" % unit
+    if os.path.exists(os.path.join(ROOT, p)):
+        cmd += ["-T", relocatable_undefined_syms(unit, p, c_syms, ld_script)]
+    if os.path.exists(os.path.join(ROOT, c_syms)):
+        cmd += ["-T", c_syms]
+    elf ="%s/%s.elf" % (BUILD, unit)
+    cmd += ["-T", ld_script, "-Map", "%s/%s.map" % (BUILD, unit), "-o", elf, "--no-check-sections"]
+    if run(cmd) != 0:
+        print("BUILD FAILED: linking %s" % unit)
+        return False
+    os.makedirs(os.path.join(ROOT, OUT), exist_ok=True)
+    out = "%s/%s" % (OUT, out_name)
+    if run([objcopy_bin, "-O", "binary", elf, out]) != 0:
+        print("BUILD FAILED: objcopy %s" % unit)
+        return False
+    if not verify:
+        print("%s: built (verify skipped)" % out)
+        return True
+    got = sha1(os.path.join(ROOT, out))
+    if got != SHA1[unit]:
+        print("%s: MISMATCH" % out)
+        print("  built  %s" % got)
+        print("  want   %s" % SHA1[unit])
+        return False
+    print("%s: OK" % out)
+    for alias, want in ALIASES.get(unit, []):
+        aout = "%s/FDAT_%s.BIN" % (OUT, alias[4:])  # no aliases in MOA so far
+        with open(os.path.join(ROOT, out), "rb") as fi, open(os.path.join(ROOT, aout), "wb") as fo:
+            fo.write(fi.read())
+        if sha1(os.path.join(ROOT, aout)) != want:
+            print("%s: MISMATCH (alias of %s)" % (aout, unit))
+            return False
+        print("%s: OK (alias of %s)" % (aout, unit))
+    return True
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--units", nargs="*", default=None, help="units to build (default: all split units)")
+    ap.add_argument("--cc1", default=None, help="override the cc1 binary")
+    ap.add_argument("--skip-verify", action="store_true")
+    args = ap.parse_args()
+
+    as_bin, ld_bin, objcopy_bin = tool("as"), tool("ld"), tool("objcopy")
+    cpp, cc1 = cpp_bin(), os.path.abspath(args.cc1) if args.cc1 else cc1_bin()
+
+    units = args.units or list(UNITS)
+    ok = True
+    for unit in units:
+        if unit not in UNITS:
+            print("unknown unit %s" % unit)
+            return 1
+        if not os.path.exists(os.path.join(ROOT, UNITS[unit][0])):
+            print("BUILD FAILED: %s missing (see README: extract the disc, run tools/acdisc.py)" % UNITS[unit][0])
+            return 1
+        if not os.path.exists(os.path.join(ROOT, "linkers", "USA", unit + ".ld")):
+            print("BUILD FAILED: linkers/USA/%s.ld missing (run splat on configs/USA/%s first)" % (unit, unit))
+            ok = False
+            continue
+        clean_unit(unit)
+        if not (assemble_asm(unit, as_bin) and compile_c(unit, cpp, cc1, as_bin)
+                and link(unit, ld_bin, objcopy_bin, not args.skip_verify)):
+            ok = False
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

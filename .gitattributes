@@ -1,0 +1,5 @@
+# fdat206 is worked by several sessions in their own worktrees (docs/PARALLEL.md, menu1-menu4): their branches
+# all append declarations, types and c_syms entries at the same places. A union merge keeps both sides; build
+# FDAT_206 after the merge (a type both sides added is then defined twice: keep one).
+include/fdat206.h merge=union
+configs/USA/c_syms.fdat206.txt merge=union
